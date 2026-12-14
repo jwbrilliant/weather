@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1430">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -551,6 +552,9 @@ $('play').onclick=()=>{if(frames.length)play()};
 $('rSlide').oninput=e=>show(+e.target.value);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.t||0)>9e5){S.t=Date.now();refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},15*60e3);
+const APP_V='2026-12-13.4';
+async function checkUpdate(){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V)location.replace(location.pathname+'?v='+encodeURIComponent(j.v))}catch(e){}}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 S.t=Date.now();
 initRadar();loadAll().then(()=>{if(S.follow)locate(false).then(m=>{if(m)loadAll()})});
 }

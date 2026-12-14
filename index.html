@@ -629,7 +629,7 @@ async function initRadar(){
  try{
   const x=await (await fetch(W+'?service=WMS&version=1.3.0&request=GetCapabilities')).text();
   const all=(x.match(/<Dimension[^>]*name="time"[^>]*>([^<]*)</)||[])[1].split(',').map(v=>v.trim()).filter(Boolean);
-  const pick=[];for(let i=all.length-1;i>=0&&pick.length<20;i-=3)pick.unshift(all[i]);
+  const pick=[];for(let i=all.length-1;i>=0&&pick.length<15;i-=4)pick.unshift(all[i]);
   frames=pick.map(t=>({time:Date.parse(t)/1000}));layers=pick.map(mk);
  }catch(e){frames=[{time:Date.now()/1000}];layers=[mk(null)]}
  $('rSlide').max=frames.length-1;show(frames.length-1);
@@ -672,7 +672,7 @@ $('play').onclick=()=>{if(frames.length)play()};
 $('rSlide').oninput=e=>show(+e.target.value);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.t||0)>9e5){S.t=Date.now();refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},15*60e3);
-const APP_V='2026-12-14.1';
+const APP_V='2026-12-14.2';
 async function checkUpdate(){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V)location.replace(location.pathname+'?v='+encodeURIComponent(j.v))}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 S.t=Date.now();

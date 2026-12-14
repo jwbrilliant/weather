@@ -210,7 +210,7 @@ th{font-size:12px;color:var(--mute);font-weight:600;position:sticky;top:0;backgr
 td.dsep{font-weight:700;font-family:Outfit,sans-serif;background:var(--bg)}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
 </style>
- <footer>Forecast, rainfall and place search: <a href="https://open-meteo.com">Open-Meteo</a>. Radar: <a href="https://www.rainviewer.com">RainViewer</a>. Alerts: <a href="https://www.weather.gov">National Weather Service</a>. Map: © OpenStreetMap, © CARTO.</footer>
+ <footer>Forecast, rainfall and place search: <a href="https://open-meteo.com">Open-Meteo</a>. Radar: <a href="https://www.rainviewer.com">RainViewer</a>. Alerts: <a href="https://www.weather.gov">National Weather Service</a>. Map: © OpenStreetMap contributors; satellite imagery © Esri.</footer>
 </main>
 
 <dialog id="locDlg">
@@ -483,8 +483,13 @@ function renderRain(){
 let map,mark,frames=[],layers=[],fi=0,timer=null;
 async function initRadar(){
  if(!window.L){$('map').innerHTML='<p class="mute" style="padding:16px">Radar map could not load.</p>';return}
- map=L.map('map',{zoomControl:true,attributionControl:false}).setView([S.loc.lat,S.loc.lon],7);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:12}).addTo(map);
+ map=L.map('map',{zoomControl:true,attributionControl:true}).setView([S.loc.lat,S.loc.lon],7);
+ map.attributionControl.setPrefix(false);
+ const base={'Map':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Radar <a href="https://www.rainviewer.com">RainViewer</a>'}),
+  'Satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,attribution:'Imagery © Esri · Radar <a href="https://www.rainviewer.com">RainViewer</a>'})};
+ const pick=store.get('basemap','Map');(base[pick]||base.Map).addTo(map);
+ L.control.layers(base,null,{position:'topright'}).addTo(map);
+ map.on('baselayerchange',e=>store.set('basemap',e.name));
  mark=L.circleMarker([S.loc.lat,S.loc.lon],{radius:7,color:'#fff',weight:3,fillColor:'#ff7a45',fillOpacity:1}).addTo(map);
  try{const j=await getJSON('https://api.rainviewer.com/public/weather-maps.json');frames=[...j.radar.past,...(j.radar.nowcast||[])];
   layers=frames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:12,zIndex:5}).addTo(map));

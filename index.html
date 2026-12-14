@@ -85,6 +85,9 @@ main{display:grid;gap:16px;padding:16px 0 40px}
 .tile .k{font-size:13px;color:var(--mute)}
 .tile .v{font:500 26px/1.2 Outfit,sans-serif;margin-top:4px;display:flex;align-items:center;gap:8px}
 .tile .n{font-size:13px;color:var(--mute);margin-top:2px}
+button.tile{text-align:start;width:100%;cursor:pointer;font:inherit;color:inherit;transition:border-color .2s}
+button.tile:hover{border-color:var(--rain)}
+.tile .more{color:var(--rain);font-weight:600}
 .arrow{display:inline-block;transition:transform .4s}
 </style>
 <main class="wrap">
@@ -224,6 +227,36 @@ td.dsep{font-weight:700;font-family:Outfit,sans-serif;background:var(--bg)}
   <div id="saved"></div>
  </div>
 </dialog>
+
+<dialog id="pDlg">
+ <div class="dh"><h2>Barometric pressure</h2><button class="x" data-close aria-label="Close">×</button></div>
+ <div class="db">
+  <div class="pnow"><b id="pNow">--</b><span id="pTrend" class="ptag"></span></div>
+  <p class="pout" id="pOut">Loading pressure history…</p>
+  <div class="tabs" role="tablist" id="pTabs"><button role="tab" data-r="7" aria-selected="true">7 days</button><button role="tab" data-r="30">30 days</button><button role="tab" data-r="60">60 days</button><button role="tab" data-r="90">90 days</button></div>
+  <div class="pread" id="pRead"></div>
+  <svg id="pSvg" class="psvg" aria-label="Pressure graph"></svg>
+  <div class="pkey"><span><i class="k1"></i>Recorded</span><span><i class="k2"></i>Forecast</span><span id="pBandKey"><i class="k3"></i>Daily range</span></div>
+  <div class="pstats" id="pStats"></div>
+  <p class="note" id="pNote"></p>
+ </div>
+</dialog>
+
+<style>
+#pDlg{width:min(760px,96vw)}
+.pnow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pnow b{font:500 40px/1 Outfit,sans-serif}
+.ptag{padding:4px 12px;border-radius:99px;font-weight:600;font-size:14px;background:var(--bg)}
+.pout{font-size:16px;margin:10px 0 16px}
+.pread{font-size:14px;color:var(--mute);min-height:21px}
+.psvg{width:100%;height:240px;display:block;margin:4px 0 8px;touch-action:pan-y;overflow:visible}
+.pkey{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.pkey i{display:inline-block;width:18px;height:0;border-top:3px solid var(--rain);vertical-align:middle;margin-inline-end:6px}
+.pkey .k2{border-top:3px dashed var(--warm)}.pkey .k3{height:10px;border:0;background:#2f8cff33}
+.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.pstats div{background:var(--bg);border-radius:14px;padding:10px 12px;font:500 20px Outfit,sans-serif}
+.pstats span{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+</style>
 
 <dialog id="tblDlg">
  <div class="dh"><h2>Hourly forecast</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -415,6 +448,77 @@ function drawTide(){
 }
 const tro=new ResizeObserver(()=>drawTide());tro.observe($('tSvg'));
 
+/* ---------- pressure history and outlook ---------- */
+let PH=null;
+async function loadPressure(){
+ const key=S.loc.lat+','+S.loc.lon;
+ if(PH&&PH.key===key&&Date.now()-PH.t<18e5)return PH;
+ let h;
+ if(S.sample){h={time:[],p:[]};const now=toInst(S.d.current.time.slice(0,13)+':00');for(let k=-92*24;k<=7*24;k++){const t=now+k*36e5;h.time.push(toLocal(t));h.p.push(inHg(1016+6*Math.sin(k/41)+3*Math.sin(k/9.3)+2*Math.cos(k/97)))}}
+ else{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${S.loc.lat}&longitude=${S.loc.lon}&hourly=pressure_msl&past_days=92&forecast_days=8&timezone=auto`);h={time:j.hourly.time,p:j.hourly.pressure_msl.map(v=>v==null?null:inHg(v))}}
+ const nowK=S.d.current.time.slice(0,13)+':00',ni=Math.max(0,h.time.indexOf(nowK));
+ const days={};h.time.forEach((t,i)=>{const v=h.p[i];if(v==null)return;const d=t.slice(0,10);(days[d]=days[d]||[]).push(v)});
+ const daily=Object.keys(days).sort().map(d=>{const a=days[d];return{d,avg:a.reduce((x,y)=>x+y,0)/a.length,min:Math.min(...a),max:Math.max(...a)}});
+ PH={key,t:Date.now(),h,ni,daily};return PH;
+}
+function outlook(P){
+ const p=P.h.p,i=P.ni,now=p[i],at=k=>p[Math.min(p.length-1,i+k)];
+ const c3=now-p[Math.max(0,i-3)],c24=at(24)-now;
+ let ex=i,dir=Math.sign(at(6)-now)||1;for(let k=i+1;k<=Math.min(p.length-1,i+72);k++){if(dir<0?p[k]<p[ex]:p[k]>p[ex])ex=k;else if(Math.abs(p[k]-p[ex])>0.03)break}
+ const rate=Math.abs(c3),speed=rate>=0.06?'rapidly':rate>=0.02?'':'slowly';
+ const trend=Math.abs(c3)<0.02?'Steady':c3<0?'Falling':'Rising';
+ let txt;
+ if(ex===i||Math.abs(p[ex]-now)<0.03)txt=`Holding near ${now.toFixed(2)}″ over the next day (${sg(c24,2)}″ in 24 h).`;
+ else{const chg=p[ex]-now;txt=`Expected to ${chg<0?'fall':'rise'} to about ${p[ex].toFixed(2)}″ by ${dayLbl(P.h.time[ex],1)} ${hourLbl(P.h.time[ex])} (${sg(chg,2)}″), then ${chg<0?'turn back up':'level off or ease'}.`}
+ const hint=c24<=-0.1?' A falling barometer usually means clouds, wind or rain moving in, and fish often feed ahead of the front.':c24>=0.1?' A rising barometer usually means clearing, drier weather behind a front.':'';
+ return{trend:`${trend}${speed&&trend!=='Steady'?' '+speed:''} · ${sg(c3,2)}″ in 3 h`,col:trend==='Falling'?'#ff9a3d':trend==='Rising'?'#2f8cff':'',txt:txt+hint};
+}
+let pRange='7',pPts=[];
+async function openPressure(){
+ $('pDlg').showModal();$('pOut').textContent='Loading pressure history…';
+ try{const P=await loadPressure();const o=outlook(P);
+  $('pNow').textContent=P.h.p[P.ni].toFixed(2)+'″';$('pTrend').textContent=o.trend;$('pTrend').style.color=o.col||'';$('pOut').textContent=o.txt;drawPressure();
+ }catch(e){$('pOut').textContent='Pressure history could not load right now.'}
+}
+function drawPressure(){
+ if(!PH)return;const svg=$('pSvg'),W=svg.clientWidth||600,H=240,L0=46,T0=12,B0=H-28,P=PH;
+ document.querySelectorAll('#pTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.r===pRange));
+ const hourly=pRange==='7';$('pBandKey').hidden=hourly;
+ let past,fut,band=[];
+ if(hourly){const a=Math.max(0,P.ni-168),e=Math.min(P.h.p.length-1,P.ni+72);
+  const pts=[];for(let i=a;i<=e;i++)if(P.h.p[i]!=null)pts.push({x:i,y:P.h.p[i],lab:`${dayLbl(P.h.time[i],1)} ${dateLbl(P.h.time[i].slice(0,10))}, ${hourLbl(P.h.time[i])}`,d:P.h.time[i]});
+  past=pts.filter(q=>q.x<=P.ni);fut=pts.filter(q=>q.x>=P.ni);
+ }else{const today=S.d.current.time.slice(0,10),n=+pRange,ti=P.daily.findIndex(d=>d.d===today),a=Math.max(0,ti-n+1),e=Math.min(P.daily.length-1,ti+7);
+  const pts=P.daily.slice(a,e+1).map((d,k)=>({x:a+k,y:d.avg,min:d.min,max:d.max,lab:`${dateLbl(d.d)} · average ${d.avg.toFixed(2)}″, range ${d.min.toFixed(2)}–${d.max.toFixed(2)}″`,d:d.d}));
+  past=pts.filter(q=>q.x<=ti);fut=pts.filter(q=>q.x>=ti);band=past}
+ const all=[...past,...fut],ys=all.flatMap(q=>q.min!=null?[q.min,q.max]:[q.y]);
+ let lo=Math.min(...ys),hi=Math.max(...ys);const pad=Math.max(.03,(hi-lo)*.12);lo-=pad;hi+=pad;
+ const x0=all[0].x,x1=all.at(-1).x,X=x=>L0+(x-x0)/(x1-x0||1)*(W-L0-6),Y=y=>T0+(1-(y-lo)/(hi-lo))*(B0-T0);
+ const line=a=>a.map((q,k)=>(k?'L':'M')+X(q.x).toFixed(1)+' '+Y(q.y).toFixed(1)).join('');
+ const step=(hi-lo)>0.6?0.2:(hi-lo)>0.3?0.1:0.05;let grid='';
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)grid+=`<line x1="${L0}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L0-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v.toFixed(2)}</text>`;
+ const every=hourly?24:pRange==='30'?7:pRange==='60'?14:21;let ticks='';
+ all.forEach(q=>{const mid=hourly?q.d.slice(11,13)==='00':(q.x-x0)%every===0;if(mid&&X(q.x)<W-30)ticks+=`<text x="${X(q.x)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${hourly?dayLbl(q.d,1):dateLbl(q.d)}</text><line x1="${X(q.x)}" x2="${X(q.x)}" y1="${B0}" y2="${B0+5}" stroke="var(--mute)"/>`});
+ const bandPath=band.length?`<path d="${band.map((q,k)=>(k?'L':'M')+X(q.x)+' '+Y(q.max)).join('')}${band.slice().reverse().map(q=>'L'+X(q.x)+' '+Y(q.min)).join('')}Z" fill="#2f8cff" opacity=".18"/>`:'';
+ const nx=X(past.at(-1).x);
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ svg.innerHTML=grid+ticks+bandPath+`<line x1="${nx}" x2="${nx}" y1="${T0}" y2="${B0}" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="${nx+4}" y="${T0+10}" font-size="12" fill="var(--mute)">Now</text>`+
+  `<path d="${line(fut)}" fill="none" stroke="var(--warm)" stroke-width="2.5" stroke-dasharray="6 5"/><path d="${line(past)}" fill="none" stroke="var(--rain)" stroke-width="2.5"/><g id="pCur"></g>`;
+ pPts=all.map(q=>({...q,px:X(q.x),py:Y(q.y)}));
+ const pv=past.map(q=>q.y),mx=past.reduce((a,q)=>q.y>a.y?q:a),mn=past.reduce((a,q)=>q.y<a.y?q:a),fl=q=>hourly?`${dayLbl(q.d,1)} ${hourLbl(q.d)}`:dateLbl(q.d);
+ $('pStats').innerHTML=`<div><span>High</span>${mx.y.toFixed(2)}″ <span>${fl(mx)}</span></div><div><span>Low</span>${mn.y.toFixed(2)}″ <span>${fl(mn)}</span></div><div><span>Average</span>${(pv.reduce((a,b)=>a+b,0)/pv.length).toFixed(2)}″ <span>Last ${pRange} days</span></div><div><span>Swing</span>${(mx.y-mn.y).toFixed(2)}″ <span>High to low</span></div>`;
+ $('pRead').textContent=hourly?'Hourly readings for the past week and the next 3 days. Tap or drag on the graph for a reading.':'Daily average, with each day’s high-to-low range shaded, plus the 7-day forecast. Tap or drag on the graph for a reading.';
+ $('pNote').textContent='Sea-level pressure in inches of mercury, the number a home barometer shows. Past values come from Open-Meteo’s hourly weather analysis for this spot, so the history has no gaps even when the app is closed. Forecast values are model predictions.';
+}
+function pHover(e){if(!pPts.length)return;const r=$('pSvg').getBoundingClientRect(),vx=(e.clientX-r.left)*($('pSvg').viewBox.baseVal.width/r.width);
+ let q=pPts[0];for(const p of pPts)if(Math.abs(p.px-vx)<Math.abs(q.px-vx))q=p;
+ $('pCur').innerHTML=`<line x1="${q.px}" x2="${q.px}" y1="12" y2="212" stroke="var(--ink)" opacity=".35"/><circle cx="${q.px}" cy="${q.py}" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`;
+ $('pRead').textContent=pRange==='7'?`${q.lab} · ${q.y.toFixed(2)}″`:q.lab;}
+$('pSvg').addEventListener('pointermove',pHover);$('pSvg').addEventListener('pointerdown',pHover);
+$('pTabs').onclick=e=>{const b=e.target.closest('button');if(b){pRange=b.dataset.r;drawPressure()}};
+$('tiles').addEventListener('click',e=>{if(e.target.closest('#pTile'))openPressure()});
+const pro=new ResizeObserver(()=>{if($('pDlg').open)drawPressure()});pro.observe($('pSvg'));
+
 /* ---------- following the device location ---------- */
 const PIN='<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',ARROW='<path d="M3 11l18-8-8 18-2-8z" fill="currentColor"/>';
 function locate(ask){return new Promise(res=>{
@@ -448,7 +552,7 @@ function renderNow(){
   ['Rain today',`${(dd.precipitation_sum[ti]||0).toFixed(2)}″`,`${dd.precipitation_probability_max[ti]??0}% chance`],
   ['UV index',`${Math.round(uv)}`,uvl+' today'],
   ['Sun',clock(dd.sunrise[ti]),'Sets '+clock(dd.sunset[ti])]];
- $('tiles').innerHTML=tiles.map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></div>`).join('');
+ $('tiles').innerHTML=tiles.map(t=>t[0]==='Pressure'?`<button class="tile" id="pTile" aria-label="Open pressure history"><div class="k">Pressure <span class="more">· history ›</span></div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></button>`:`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></div>`).join('');
 }
 function renderDays(){
  const d=S.d.daily,st=d.time.indexOf(S.d.current.time.slice(0,10)),ix=d.time.map((_,i)=>i).slice(st,st+10);
@@ -552,7 +656,7 @@ $('play').onclick=()=>{if(frames.length)play()};
 $('rSlide').oninput=e=>show(+e.target.value);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.t||0)>9e5){S.t=Date.now();refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},15*60e3);
-const APP_V='2026-12-13.4';
+const APP_V='2026-12-13.5';
 async function checkUpdate(){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V)location.replace(location.pathname+'?v='+encodeURIComponent(j.v))}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 S.t=Date.now();

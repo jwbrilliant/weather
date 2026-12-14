@@ -129,13 +129,14 @@ button.tile:hover{border-color:var(--rain)}
  </div>
 
 <style>
+#map .leaflet-radar-pane .leaflet-layer{transition:opacity .35s linear}
 #map{height:min(62vh,440px);border-radius:16px;overflow:hidden;background:var(--line);z-index:0}
 .rctl{display:flex;align-items:center;gap:12px;margin-top:12px}
 .play{width:44px;height:44px;border-radius:50%;background:var(--rain);color:#fff;display:grid;place-items:center;flex:none}
 .rctl input{flex:1;accent-color:var(--rain);height:44px}
 .rtime{font:500 15px Outfit,sans-serif;min-width:5.5em;text-align:end}
 .leg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:6px}
-.leg i{flex:1;height:6px;border-radius:9px;background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#008e00,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)}
+.leg i{flex:1;height:8px;border-radius:9px;background:linear-gradient(90deg,#8fd3ff,#2667d8 14%,#8bef72 24%,#38cc36 32%,#0f8f22 40%,#fff04a 46%,#e9b800 54%,#ffa21f 61%,#ff5a17 68%,#ec1c24 75%,#a20c18 85%,#b52fd0 89%,#ff3af2 100%)}
 </style>
  <section class="card" aria-labelledby="rh">
   <div class="hd"><h2 id="rh">Radar</h2><span class="mute" style="font-size:14px">National Weather Service · past 2 hours</span></div>
@@ -597,6 +598,20 @@ function renderRain(){
 }
 
 /* ---------- radar ---------- */
+/* NWS colors -> dBZ (measured from the radar.weather.gov legend: 2 px steps, dBZ = x/5 - 25) -> MyRadar-style colors */
+const NWS_HEX='8d827d8e837a8f847690867290876f91886b928a68938b64938c60948d5d958f599590569692549994589b975c9d9a5f9f9c63a29f67a4a16ba6a46fa8a773aba976adac7aafaf7eb1b182b4b486b6b78ab9b98ebcbc92bebf96c1c299c3c49dc6c7a1c8caa5cbcca9cecfadd0d2b1d1d3b4cfd1b4cccfb4c9ccb4c6cab4c4c7b4c1c5b4bec3b4bcc0b4b9beb4b6bbb4b3b9b4b1b7b4aeb4b4acb2b4aab0b4a8aeb4a5acb4a3aab4a1a7b49fa5b59ca3b59aa1b5989fb5969db5939ab58f97b48b94b38791b2838eb17f8bb07b88ae7886ad7483ac7080ab6c7daa687aa96477a86175a75e73a75c71a6596fa5576da5546ba45269a34f67a24d65a24a63a14761a0455f9f4460a04666a4486ca84a72ab4c79af4e7fb35085b7538cbb5592bf5798c2599fc65ba5ca5dabce5dafcc5cb3c95bb6c55ab9c159bcbe58c0ba57c3b757c6b356caaf55cdac54d0a853d4a551d69f4bd69446d68840d67d3bd67235d66630d65b2bd65025d64420d6391ad62d15d6220fd6170ed1140ecb130dc5130dbf120db8120db2120cac110ca6110c9f100c99100b93100b8d0f0b870f0b840e0b800e0a7d0d0a7a0d0a760c0a730c0a700b0a6c0b09690a09660a09620a095f091866082b70083f7b075386066690067a9b058ea504a2b003b5ba03c9c502dccf01f0da01ffe101fddd05fbd908fad60cf8d210f6ce13f4ca17f3c71bf1c31eefbf22eebb26ecb829eab42debb32bedb327efb324f0b220f2b21df4b219f5b215f7b211f9b20efab10afcb106feb103fd0000f60202ee0303e70404df0506d80707d00808c9090ac20b0bba0c0cb30d0eab0e0fa41011a30f10a40e0fa50c0da60b0ca80a0aa90909aa0708ab0606ac0505ae0304af0202b00101fefcfffcf1fffae6fef8dbfef5d0fef3c5fef1b9fdefaefdeca3fdea98fde88dfce682fce377fce574fce774fce974fdeb74fdee74fdf074fdf275fef475fef775fef975fefb75fffd75ffaa00fba400f89d00f49600f19000ee8900ea8200e77c00e47500e06f00dd6800da6100d65b00d3';
+const NWS=[];for(let i=0;i<NWS_HEX.length;i+=6)NWS.push([parseInt(NWS_HEX.slice(i,i+2),16),parseInt(NWS_HEX.slice(i+2,i+4),16),parseInt(NWS_HEX.slice(i+4,i+6),16),(1+2*(i/6))/5-25]);
+/* MyRadar scale: light blue 5-10, blue 10-15, light green 20-25, green 25-30, yellow 35-40, orange 45-50, red 55-65, purple-magenta 65-70 */
+const MR=[[5,'9edcff',0],[8,'8fd3ff',.55],[10,'5cb3f6',.8],[15,'2667d8',.9],[19,'3d8fe0',.92],[20,'8bef72',.95],[25,'38cc36',1],[30,'0f8f22',1],[34,'5aa318',1],[35,'fff04a',1],[40,'e9b800',1],[45,'ffa21f',1],[50,'ff5a17',1],[55,'ec1c24',1],[62,'a20c18',1],[65,'b52fd0',1],[70,'ff3af2',1],[75,'ffd6fb',1]];
+function mrColor(z){if(z<MR[0][0])return null;for(let i=1;i<MR.length;i++)if(z<=MR[i][0]){const a=MR[i-1],b=MR[i],f=(z-a[0])/(b[0]-a[0]),h=k=>{const x=parseInt(a[1].slice(k,k+2),16),y=parseInt(b[1].slice(k,k+2),16);return Math.round(x+(y-x)*f)};return[h(0),h(2),h(4),Math.round(255*(a[2]+(b[2]-a[2])*f))]}const l=MR.at(-1)[1];return[parseInt(l.slice(0,2),16),parseInt(l.slice(2,4),16),parseInt(l.slice(4,6),16),255]}
+const RC=new Map();
+function recolor(d){for(let i=0;i<d.length;i+=4){const a=d[i+3];if(!a)continue;const k=d[i]<<16|d[i+1]<<8|d[i+2];let o=RC.get(k);
+ if(o===undefined){let best=1e9,z=0;for(const p of NWS){const e=(p[0]-d[i])**2+(p[1]-d[i+1])**2+(p[2]-d[i+2])**2;if(e<best){best=e;z=p[3]}}o=mrColor(z);RC.set(k,o)}
+ if(!o){d[i+3]=0;continue}d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];d[i+3]=o[3]*a/255}}
+const RadarWMS=window.L&&L.TileLayer.WMS?L.TileLayer.WMS.extend({createTile(coords,done){const c=document.createElement('canvas'),sz=this.getTileSize();c.width=sz.x;c.height=sz.y;const img=new Image();img.crossOrigin='anonymous';
+ img.onload=()=>{const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,c.width,c.height);try{const id=g.getImageData(0,0,c.width,c.height);recolor(id.data);g.putImageData(id,0,0)}catch(e){}done(null,c)};
+ img.onerror=e=>done(e,c);img.src=this.getTileUrl(coords);return c}}):null;
+
 let map,mark,frames=[],layers=[],fi=0,timer=null;
 async function initRadar(){
  if(!window.L){$('map').innerHTML='<p class="mute" style="padding:16px">Radar map could not load.</p>';return}
@@ -609,18 +624,19 @@ async function initRadar(){
  map.on('baselayerchange',e=>store.set('basemap',e.name));
  mark=L.circleMarker([S.loc.lat,S.loc.lon],{radius:7,color:'#fff',weight:3,fillColor:'#ff7a45',fillOpacity:1}).addTo(map);
  const W='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows';
- const mk=t=>L.tileLayer.wms(W,{layers:'conus_bref_qcd',format:'image/png',transparent:true,version:'1.3.0',opacity:0,zIndex:5,tileSize:512,maxZoom:12,...(t?{time:t}:{})}).addTo(map);
+ if(!map.getPane('radar')){map.createPane('radar').style.zIndex=450}
+ const mk=t=>new RadarWMS(W,{layers:'conus_bref_qcd',format:'image/png',transparent:true,version:'1.3.0',opacity:0,pane:'radar',tileSize:512,maxZoom:12,...(t?{time:t}:{})}).addTo(map);
  try{
   const x=await (await fetch(W+'?service=WMS&version=1.3.0&request=GetCapabilities')).text();
   const all=(x.match(/<Dimension[^>]*name="time"[^>]*>([^<]*)</)||[])[1].split(',').map(v=>v.trim()).filter(Boolean);
-  const pick=[];for(let i=all.length-1;i>=0&&pick.length<13;i-=5)pick.unshift(all[i]);
+  const pick=[];for(let i=all.length-1;i>=0&&pick.length<20;i-=3)pick.unshift(all[i]);
   frames=pick.map(t=>({time:Date.parse(t)/1000}));layers=pick.map(mk);
  }catch(e){frames=[{time:Date.now()/1000}];layers=[mk(null)]}
  $('rSlide').max=frames.length-1;show(frames.length-1);
 }
 function show(i){if(!layers.length)return;layers[fi].setOpacity(0);fi=i;layers[i].setOpacity(.75);$('rSlide').value=i;$('rTime').textContent=new Date(frames[i].time*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
 function play(){if(timer){clearTimeout(timer);timer=null;$('playIco').innerHTML='<path d="M7 4v16l13-8z"/>';return}
- $('playIco').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';const step=()=>{const n=(fi+1)%frames.length;show(n);timer=setTimeout(step,n===frames.length-1?1500:650)};step()}
+ $('playIco').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';const step=()=>{const n=(fi+1)%frames.length;show(n);timer=setTimeout(step,n===frames.length-1?1500:420)};step()}
 function moveRadar(){if(map){map.setView([S.loc.lat,S.loc.lon],map.getZoom());mark.setLatLng([S.loc.lat,S.loc.lon])}}
 
 /* ---------- locations ---------- */
@@ -656,7 +672,7 @@ $('play').onclick=()=>{if(frames.length)play()};
 $('rSlide').oninput=e=>show(+e.target.value);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.t||0)>9e5){S.t=Date.now();refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},15*60e3);
-const APP_V='2026-12-13.5';
+const APP_V='2026-12-14.1';
 async function checkUpdate(){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V)location.replace(location.pathname+'?v='+encodeURIComponent(j.v))}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 S.t=Date.now();

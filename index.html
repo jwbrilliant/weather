@@ -90,30 +90,6 @@ main{display:grid;gap:16px;padding:16px 0 40px}
  <section class="tiles" id="tiles" aria-label="Current details"></section>
 
 <style>
-.fish-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.score{font:700 44px/1 Outfit,sans-serif}
-.slab{font:600 17px Outfit,sans-serif}
-.fbars{display:flex;align-items:end;gap:3px;height:76px;margin:16px 0 4px}
-.fbars div{flex:1;border-radius:4px 4px 2px 2px;position:relative}
-.fbars .nowb{outline:2px solid var(--ink);outline-offset:1px}
-.faxis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 16px;margin-top:16px;font-size:15px}
-.facts span{display:block;font-size:13px;color:var(--mute)}
-.note{font-size:13px;color:var(--mute);margin-top:14px}
-.hd{display:flex;align-items:center;gap:8px;margin-bottom:12px}.hd h2{margin:0;flex:1}
-.lnk{color:var(--rain);font-weight:600;font-size:15px;min-height:44px;padding:0 4px}
-</style>
- <div class="grid2">
-  <section class="card" aria-labelledby="fh">
-   <div class="hd"><h2 id="fh">Fishing outlook today</h2><button class="lnk" id="tblBtn">Hourly table</button></div>
-   <div class="fish-top"><span class="score" id="fScore">--</span><span class="slab" id="fLab"></span><span class="mute" id="fBest"></span></div>
-   <div class="fbars" id="fBars"></div>
-   <div class="faxis"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div>
-   <div class="facts" id="facts"></div>
-   <p class="note">Rule-of-thumb score from solunar periods, dawn and dusk, pressure trend, wind and, within 40 miles of a tide station, moving water. Solunar times are calculated from the moon's position.</p>
-  </section>
-
-<style>
 .days{display:grid;gap:2px}
 .day{display:grid;grid-template-columns:3.4em 34px 3em 2.6em minmax(0,1fr) 2.6em;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .day:last-child{border:0}
@@ -123,12 +99,11 @@ main{display:grid;gap:16px;padding:16px 0 40px}
 .rng{height:6px;border-radius:9px;background:var(--line);position:relative}
 .rng i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#5fb3ff,#ffc34d,#ff7a45)}
 </style>
+ <div class="grid2">
   <section class="card" aria-labelledby="dh">
    <h2 id="dh">10-day forecast</h2>
    <div class="days" id="days"></div>
   </section>
- </div>
-
 <style>
 .tsel{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:14px}
 .tnext{font:500 21px/1.3 Outfit,sans-serif}
@@ -147,6 +122,7 @@ main{display:grid;gap:16px;padding:16px 0 40px}
   <div class="tdays" id="tDays"></div>
   <p class="note">NOAA predictions for the station shown, in feet above mean lower low water. The list holds the six NOAA stations nearest your location.</p>
  </section>
+ </div>
 
 <style>
 #map{height:min(62vh,440px);border-radius:16px;overflow:hidden;background:var(--line);z-index:0}
@@ -155,14 +131,37 @@ main{display:grid;gap:16px;padding:16px 0 40px}
 .rctl input{flex:1;accent-color:var(--rain);height:44px}
 .rtime{font:500 15px Outfit,sans-serif;min-width:5.5em;text-align:end}
 .leg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:6px}
-.leg i{flex:1;height:6px;border-radius:9px;background:linear-gradient(90deg,#88ddee,#0099cc,#0077aa,#ffee00,#ffaa00,#ff4400,#c10000)}
+.leg i{flex:1;height:6px;border-radius:9px;background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#008e00,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)}
 </style>
  <section class="card" aria-labelledby="rh">
-  <div class="hd"><h2 id="rh">Radar</h2><span class="mute" style="font-size:14px">Past 2 hours</span></div>
+  <div class="hd"><h2 id="rh">Radar</h2><span class="mute" style="font-size:14px">National Weather Service · past 2 hours</span></div>
   <div id="map"></div>
   <div class="rctl"><button class="play" id="play" aria-label="Play radar"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M7 4v16l13-8z"/></svg></button><input type="range" id="rSlide" min="0" max="0" value="0" aria-label="Radar frame"><span class="rtime" id="rTime">--</span></div>
   <div class="leg">Light<i></i>Heavy</div>
  </section>
+
+<style>
+.fish-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score{font:700 44px/1 Outfit,sans-serif}
+.slab{font:600 17px Outfit,sans-serif}
+.fbars{display:flex;align-items:end;gap:3px;height:76px;margin:16px 0 4px}
+.fbars div{flex:1;border-radius:4px 4px 2px 2px;position:relative}
+.fbars .nowb{outline:2px solid var(--ink);outline-offset:1px}
+.faxis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 16px;margin-top:16px;font-size:15px}
+.facts span{display:block;font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:12px}.hd h2{margin:0;flex:1}
+.lnk{color:var(--rain);font-weight:600;font-size:15px;min-height:44px;padding:0 4px}
+</style>
+  <section class="card" aria-labelledby="fh">
+   <div class="hd"><h2 id="fh">Fishing outlook today</h2><button class="lnk" id="tblBtn">Hourly table</button></div>
+   <div class="fish-top"><span class="score" id="fScore">--</span><span class="slab" id="fLab"></span><span class="mute" id="fBest"></span></div>
+   <div class="fbars" id="fBars"></div>
+   <div class="faxis"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div>
+   <div class="facts" id="facts"></div>
+   <p class="note">Rule-of-thumb score from solunar periods, dawn and dusk, pressure trend, wind and, within 40 miles of a tide station, moving water. Solunar times are calculated from the moon's position.</p>
+  </section>
 
 <style>
 .tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:14px;margin-bottom:16px}
@@ -185,7 +184,7 @@ main{display:grid;gap:16px;padding:16px 0 40px}
   <div class="rtot" id="rtot"><span class="mute">Loading rainfall records…</span></div>
   <div class="rbars" id="rbars"></div>
   <div class="rread" id="rread"></div>
-  <p class="note">Daily totals are Open-Meteo model and reanalysis estimates for this spot, not a rain-gauge reading.</p>
+  <p class="note" id="rnote">Daily totals are Open-Meteo model and reanalysis estimates for this spot, not a rain-gauge reading.</p>
  </section>
 
 <style>
@@ -210,7 +209,7 @@ th{font-size:12px;color:var(--mute);font-weight:600;position:sticky;top:0;backgr
 td.dsep{font-weight:700;font-family:Outfit,sans-serif;background:var(--bg)}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
 </style>
- <footer>Forecast, rainfall and place search: <a href="https://open-meteo.com">Open-Meteo</a>. Radar: <a href="https://www.rainviewer.com">RainViewer</a>. Alerts: <a href="https://www.weather.gov">National Weather Service</a>. Map: © OpenStreetMap contributors; satellite imagery © Esri.</footer>
+ <footer>Forecast, rainfall and place search: <a href="https://open-meteo.com">Open-Meteo</a>. Radar: <a href="https://radar.weather.gov">National Weather Service</a> (MRMS). Rain gauge: <a href="https://www.cocorahs.org">CoCoRaHS</a> via <a href="https://www.rcc-acis.org">ACIS</a>. Alerts: <a href="https://www.weather.gov">National Weather Service</a>. Map: © OpenStreetMap contributors; satellite imagery © Esri.</footer>
 </main>
 
 <dialog id="locDlg">
@@ -333,7 +332,19 @@ async function loadAll(){
  $('refBtn').style.opacity=1;
  loadAlerts();loadRain();loadTides();
 }
+const ROCKWELL=[35.5512,-80.4064],FAITH={uid:77067,name:'Faith 0.3 WNW (CoCoRaHS)'};
+async function gaugeRain(){
+ const today=S.d.current.time.slice(0,10);
+ const q={uid:FAITH.uid,sdate:today.slice(0,4)+'-01-01',edate:today,elems:[{name:'pcpn'}]};
+ const j=await getJSON('https://data.rcc-acis.org/StnData?params='+encodeURIComponent(JSON.stringify(q)));
+ const m={};let last='';
+ for(const [d,v] of j.data||[]){if(v==null||v==='M'||v==='')continue;m[d]=v==='T'?0:parseFloat(v)||0;last=d}
+ if(!last)throw new Error('no data');
+ S.gauge={name:FAITH.name,through:last};return m;
+}
 async function loadRain(){
+ S.gauge=null;
+ if(!S.sample&&miles(S.loc.lat,S.loc.lon,ROCKWELL[0],ROCKWELL[1])<=5){try{S.rain=await gaugeRain();renderRain();return}catch(e){}}
  if(S.sample){renderRain();return}
  const {lat,lon}=S.loc,today=S.d.current.time.slice(0,10),y=today.slice(0,4),m={};
  const end=new Date(Date.parse(today+'T12:00Z')-2*864e5).toISOString().slice(0,10);
@@ -466,12 +477,13 @@ function renderTable(){
 }
 function renderRain(){
  const m=S.rain||{},today=S.d.current.time.slice(0,10),r=S.range;
+ $('rnote').textContent=S.gauge?`Rain-gauge totals from ${S.gauge.name}, reported through ${dateLbl(S.gauge.through)}. Gauge days run from one 7 AM reading to the next, and missing days are left out.`:'Daily totals are Open-Meteo model and reanalysis estimates for this spot, not a rain-gauge reading.';
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.r===r));
  const start=r==='ytd'?today.slice(0,4)+'-01-01':new Date(Date.parse(today+'T12:00Z')-(+r-1)*864e5).toISOString().slice(0,10);
  const days=Object.keys(m).filter(k=>k>=start&&k<=today).sort();
  if(!days.length){$('rtot').innerHTML='<span class="mute">No rainfall records for this range.</span>';$('rbars').innerHTML='';$('rread').innerHTML='';return}
  const tot=days.reduce((a,k)=>a+m[k],0),wet=days.filter(k=>m[k]>=0.01).length,mx=days.reduce((a,k)=>m[k]>m[a]?k:a,days[0]);
- $('rtot').innerHTML=`<b>${tot.toFixed(2)}″</b><div><span>Rainy days</span><em>${wet} of ${days.length}</em></div><div><span>Wettest day</span><em>${m[mx].toFixed(2)}″ · ${dateLbl(mx)}</em></div>`;
+ $('rtot').innerHTML=`<b>${tot.toFixed(2)}″</b><div><span>Source</span><em>${S.gauge?'Faith gauge':'Model estimate'}</em></div><div><span>Rainy days</span><em>${wet} of ${days.length}</em></div><div><span>Wettest day</span><em>${m[mx].toFixed(2)}″ · ${dateLbl(mx)}</em></div>`;
  let bins=days.map(k=>[k,m[k]]);
  if(days.length>100){const w=[];for(let i=0;i<days.length;i+=7){const s=days.slice(i,i+7);w.push([s[0],s.reduce((a,k)=>a+m[k],0)])}bins=w}
  const top=Math.max(...bins.map(b=>b[1]),0.1),unit=days.length>100?'week of ':'';
@@ -485,20 +497,25 @@ async function initRadar(){
  if(!window.L){$('map').innerHTML='<p class="mute" style="padding:16px">Radar map could not load.</p>';return}
  map=L.map('map',{zoomControl:true,attributionControl:true}).setView([S.loc.lat,S.loc.lon],7);
  map.attributionControl.setPrefix(false);
- const base={'Map':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Radar <a href="https://www.rainviewer.com">RainViewer</a>'}),
-  'Satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,attribution:'Imagery © Esri · Radar <a href="https://www.rainviewer.com">RainViewer</a>'})};
+ const base={'Map':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Radar NWS/NOAA'}),
+  'Satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:12,attribution:'Imagery © Esri · Radar NWS/NOAA'})};
  const pick=store.get('basemap','Map');(base[pick]||base.Map).addTo(map);
  L.control.layers(base,null,{position:'topright'}).addTo(map);
  map.on('baselayerchange',e=>store.set('basemap',e.name));
  mark=L.circleMarker([S.loc.lat,S.loc.lon],{radius:7,color:'#fff',weight:3,fillColor:'#ff7a45',fillOpacity:1}).addTo(map);
- try{const j=await getJSON('https://api.rainviewer.com/public/weather-maps.json');frames=[...j.radar.past,...(j.radar.nowcast||[])];
-  layers=frames.map(f=>L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:12,zIndex:5}).addTo(map));
-  $('rSlide').max=frames.length-1;show(frames.length-1);
- }catch(e){$('rTime').textContent='Unavailable'}
+ const W='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows';
+ const mk=t=>L.tileLayer.wms(W,{layers:'conus_bref_qcd',format:'image/png',transparent:true,version:'1.3.0',opacity:0,zIndex:5,tileSize:512,maxZoom:12,...(t?{time:t}:{})}).addTo(map);
+ try{
+  const x=await (await fetch(W+'?service=WMS&version=1.3.0&request=GetCapabilities')).text();
+  const all=(x.match(/<Dimension[^>]*name="time"[^>]*>([^<]*)</)||[])[1].split(',').map(v=>v.trim()).filter(Boolean);
+  const pick=[];for(let i=all.length-1;i>=0&&pick.length<13;i-=5)pick.unshift(all[i]);
+  frames=pick.map(t=>({time:Date.parse(t)/1000}));layers=pick.map(mk);
+ }catch(e){frames=[{time:Date.now()/1000}];layers=[mk(null)]}
+ $('rSlide').max=frames.length-1;show(frames.length-1);
 }
 function show(i){if(!layers.length)return;layers[fi].setOpacity(0);fi=i;layers[i].setOpacity(.75);$('rSlide').value=i;$('rTime').textContent=new Date(frames[i].time*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
 function play(){if(timer){clearTimeout(timer);timer=null;$('playIco').innerHTML='<path d="M7 4v16l13-8z"/>';return}
- $('playIco').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';const step=()=>{const n=(fi+1)%frames.length;show(n);timer=setTimeout(step,n===frames.length-1?1500:550)};step()}
+ $('playIco').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';const step=()=>{const n=(fi+1)%frames.length;show(n);timer=setTimeout(step,n===frames.length-1?1500:650)};step()}
 function moveRadar(){if(map){map.setView([S.loc.lat,S.loc.lon],map.getZoom());mark.setLatLng([S.loc.lat,S.loc.lon])}}
 
 /* ---------- locations ---------- */

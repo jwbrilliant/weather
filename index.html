@@ -259,6 +259,35 @@ td.dsep{font-weight:700;font-family:Outfit,sans-serif;background:var(--bg)}
 .pstats span{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
 </style>
 
+<dialog id="wDlg">
+ <div class="dh"><h2>Wind, next 7 days</h2><button class="x" data-close aria-label="Close">×</button></div>
+ <div class="db">
+  <div class="pnow"><span class="wcomp" id="wComp"></span><div><b id="wNow">--</b><div class="mute" id="wNowSub"></div></div></div>
+  <p class="pout" id="wOut"></p>
+  <div class="pread" id="wRead">Tap or drag on the graph for any hour.</div>
+  <div class="scroll"><svg id="wSvg" class="wsvg" aria-label="Hourly wind speed and gusts for 7 days"></svg></div>
+  <div class="pkey"><span><i class="k1"></i>Wind speed</span><span><i class="k3"></i>Gusts</span><span>Arrows point where the wind is blowing · tick marks the day’s top gust</span></div>
+  <div class="wdays" id="wDays"></div>
+  <p class="note">Wind at 33 feet above ground, from Open-Meteo forecast models. Over open water, wind usually runs a little stronger than over land.</p>
+ </div>
+</dialog>
+
+<style>
+#wDlg{width:min(820px,96vw)}
+.wcomp svg{width:64px;height:64px;display:block}
+.pnow b#wNow{font:500 34px/1.1 Outfit,sans-serif}
+.wsvg{height:250px;display:block;margin:4px 0 8px;touch-action:pan-x pan-y;overflow:visible}
+.wdays{display:grid;gap:2px;margin-top:16px}
+.wday{display:grid;grid-template-columns:3.2em 28px minmax(0,1fr) 3.6em 3.4em;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.wday:last-child{border:0}
+.wday small{display:block;color:var(--mute);font-size:12px}
+.wbar{display:block;height:10px;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.wbar i{position:absolute;inset:0 auto 0 0;border-radius:9px}
+.wbar u{position:absolute;top:0;bottom:0;border-inline-start:2px solid var(--ink);opacity:.5}
+.wday small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.wday .g{text-align:end;color:var(--mute)}
+</style>
+
 <dialog id="tblDlg">
  <div class="dh"><h2>Hourly forecast</h2><button class="x" data-close aria-label="Close">×</button></div>
  <div class="db scroll"><table><thead><tr><th>Hour</th><th>Temp</th><th>Rain</th><th>Wind from</th><th>Pressure / 1h</th><th>Tide</th><th>Solunar</th><th>Fishing</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -520,6 +549,54 @@ $('pTabs').onclick=e=>{const b=e.target.closest('button');if(b){pRange=b.dataset
 $('tiles').addEventListener('click',e=>{if(e.target.closest('#pTile'))openPressure()});
 const pro=new ResizeObserver(()=>{if($('pDlg').open)drawPressure()});pro.observe($('pSvg'));
 
+/* ---------- wind, 7 days ---------- */
+const wCol=v=>v<5?'#8fd3ff':v<10?'#4aa3ff':v<15?'#2f6fe0':v<20?'#f2c14e':v<30?'#ff7a45':'#e6262f';
+const wWord=v=>v<5?'Calm to light':v<10?'Light':v<15?'Moderate':v<20?'Breezy':v<30?'Windy':'Very windy';
+const arrowSvg=(dir,size,col)=>`<svg viewBox="-12 -12 24 24" width="${size}" height="${size}" aria-hidden="true"><g transform="rotate(${dir+180})"><path d="M0-10L6 6 0 2-6 6z" fill="${col}"/></g></svg>`;
+function prevailing(ix){const h=S.d.hourly;let x=0,y=0;for(const i of ix){const r=h.wind_direction_10m[i]*rad,w=h.wind_speed_10m[i];x+=Math.sin(r)*w;y+=Math.cos(r)*w}return (Math.atan2(x,y)/rad+360)%360}
+let wPts=[];
+function openWind(){
+ const h=S.d.hourly,ni=nowIdx(),end=Math.min(h.time.length-1,ni+168),c=S.d.current;
+ $('wComp').innerHTML=`<svg viewBox="-32 -32 64 64"><circle r="29" fill="none" stroke="var(--line)" stroke-width="2"/>${['N','E','S','W'].map((t,k)=>`<text x="${[0,22,0,-22][k]}" y="${[-19,4,26,4][k]}" text-anchor="middle" font-size="9" fill="var(--mute)">${t}</text>`).join('')}<g transform="rotate(${c.wind_direction_10m+180})"><path d="M0-17L7 9 0 4-7 9z" fill="${wCol(c.wind_speed_10m)}"/></g></svg>`;
+ $('wNow').textContent=`${Math.round(c.wind_speed_10m)} mph from ${compass(c.wind_direction_10m)}`;
+ $('wNowSub').textContent=`${wWord(c.wind_speed_10m)} now · gusts ${Math.round(c.wind_gusts_10m)} mph`;
+ /* outlook: peak gust, and the longest calm daylight stretch (under 10 mph) */
+ let pk=ni;for(let i=ni;i<=end;i++)if(h.wind_gusts_10m[i]>h.wind_gusts_10m[pk])pk=i;
+ let best=null,run=null;for(let i=ni;i<=end;i++){const ok=h.wind_speed_10m[i]<10&&h.wind_gusts_10m[i]<18&&h.is_day[i];if(ok){if(!run)run=[i,i];else run[1]=i;if(!best||run[1]-run[0]>best[1]-best[0])best=[...run]}else run=null}
+ const when=i=>`${dayLbl(h.time[i],i-ni<24&&h.time[i].slice(0,10)===c.time.slice(0,10)?0:1)} ${hourLbl(h.time[i])}`;
+ $('wOut').textContent=`Strongest gusts: about ${Math.round(h.wind_gusts_10m[pk])} mph from the ${compass(h.wind_direction_10m[pk])} around ${when(pk)}. `+(best&&best[1]-best[0]>=2?`Longest calm daylight stretch: ${when(best[0])} to ${hourLbl(h.time[Math.min(best[1]+1,end)])}, under 10 mph.`:'No long calm daylight stretch in the next 7 days.');
+ /* daily rows */
+ const today=c.time.slice(0,10),dd=S.d.daily.time.filter(d=>d>=today).slice(0,7);
+ const top=Math.max(25,...h.wind_gusts_10m.slice(ni,end+1));
+ $('wDays').innerHTML=dd.map((d,k)=>{const ix=h.time.map((t,i)=>i).filter(i=>h.time[i].slice(0,10)===d&&i>=(k?0:ni)&&i<=end);if(!ix.length)return '';
+  const sp=ix.map(i=>h.wind_speed_10m[i]),lo=Math.min(...sp),hi=Math.max(...sp),gu=Math.max(...ix.map(i=>h.wind_gusts_10m[i])),pd=prevailing(ix);
+  return `<div class="wday"><b>${k?new Date(d+'T12:00Z').toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'}):'Today'}</b>${arrowSvg(pd,26,wCol(hi))}<div><span class="wbar"><i style="left:${lo/top*100}%;width:${Math.max(3,(hi-lo)/top*100)}%;background:linear-gradient(90deg,${wCol(lo)},${wCol(hi)})"></i><u style="left:${gu/top*100}%"></u></span><small>From ${compass(pd)}</small></div><span>${Math.round(lo)}–${Math.round(hi)}<small>mph</small></span><span class="g">${Math.round(gu)}<small>gusts</small></span></div>`}).join('');
+ $('wDlg').showModal();drawWind();
+}
+function drawWind(){
+ const h=S.d.hourly,ni=nowIdx(),end=Math.min(h.time.length-1,ni+168),svg=$('wSvg');
+ const box=svg.parentElement.clientWidth||600,W=Math.max(box,(end-ni)*5),H=250,L0=34,T0=34,B0=H-28;
+ svg.style.width=W+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const top=Math.ceil(Math.max(20,...h.wind_gusts_10m.slice(ni,end+1))/5)*5,X=i=>L0+(i-ni)/(end-ni)*(W-L0-8),Y=v=>B0-v/top*(B0-T0);
+ let grid='';for(let v=0;v<=top;v+=top>40?10:5)grid+=`<line x1="${L0}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L0-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+ let ticks='',arrows='',night='';
+ for(let i=ni;i<=end;i++){const t=h.time[i];
+  if(t.slice(11,13)==='00'||i===ni)ticks+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T0-6}" y2="${B0}" stroke="var(--line)"/><text x="${X(i)+4}" y="${H-8}" font-size="12" fill="var(--mute)">${i===ni?'Now':new Date(t.slice(0,10)+'T12:00Z').toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}</text>`;
+  if(!h.is_day[i])night+=`<rect x="${X(i)}" y="${T0-6}" width="${X(i+1)-X(i)+.5}" height="${B0-T0+6}" fill="var(--ink)" opacity=".05"/>`;
+  if((i-ni)%3===0)arrows+=`<g transform="translate(${X(i)} ${T0-18}) rotate(${h.wind_direction_10m[i]+180})"><path d="M0-7L4.5 5 0 2-4.5 5z" fill="${wCol(h.wind_speed_10m[i])}"/></g>`}
+ const pts=[];for(let i=ni;i<=end;i++)pts.push(i);
+ const gust=`M${pts.map(i=>X(i)+' '+Y(h.wind_gusts_10m[i])).join('L')}L${X(end)} ${Y(0)}L${X(ni)} ${Y(0)}Z`;
+ const sp=pts.map((i,k)=>(k?'L':'M')+X(i)+' '+Y(h.wind_speed_10m[i])).join('');
+ svg.innerHTML=night+grid+ticks+arrows+`<text x="${L0-6}" y="${T0-26}" text-anchor="end" font-size="11" fill="var(--mute)">mph</text><path d="${gust}" fill="#2f8cff" opacity=".16"/><path d="${sp}" fill="none" stroke="var(--rain)" stroke-width="2.5"/><g id="wCur"></g>`;
+ wPts=pts.map(i=>({i,px:X(i),py:Y(h.wind_speed_10m[i])}));
+}
+function wHover(e){if(!wPts.length)return;const svg=$('wSvg'),r=svg.getBoundingClientRect(),vx=(e.clientX-r.left)*(svg.viewBox.baseVal.width/r.width);
+ let q=wPts[0];for(const p of wPts)if(Math.abs(p.px-vx)<Math.abs(q.px-vx))q=p;const h=S.d.hourly,i=q.i;
+ $('wCur').innerHTML=`<line x1="${q.px}" x2="${q.px}" y1="28" y2="222" stroke="var(--ink)" opacity=".35"/><circle cx="${q.px}" cy="${q.py}" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`;
+ $('wRead').textContent=`${new Date(h.time[i].slice(0,10)+'T12:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}, ${hourLbl(h.time[i])} · ${Math.round(h.wind_speed_10m[i])} mph from ${compass(h.wind_direction_10m[i])}, gusts ${Math.round(h.wind_gusts_10m[i])} mph`}
+$('wSvg').addEventListener('pointermove',wHover);$('wSvg').addEventListener('pointerdown',wHover);
+$('tiles').addEventListener('click',e=>{if(e.target.closest('#wTile'))openWind()});
+
 /* ---------- following the device location ---------- */
 const PIN='<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',ARROW='<path d="M3 11l18-8-8 18-2-8z" fill="currentColor"/>';
 function locate(ask){return new Promise(res=>{
@@ -553,7 +630,7 @@ function renderNow(){
   ['Rain today',`${(dd.precipitation_sum[ti]||0).toFixed(2)}″`,`${dd.precipitation_probability_max[ti]??0}% chance`],
   ['UV index',`${Math.round(uv)}`,uvl+' today'],
   ['Sun',clock(dd.sunrise[ti]),'Sets '+clock(dd.sunset[ti])]];
- $('tiles').innerHTML=tiles.map(t=>t[0]==='Pressure'?`<button class="tile" id="pTile" aria-label="Open pressure history"><div class="k">Pressure <span class="more">· history ›</span></div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></button>`:`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></div>`).join('');
+ $('tiles').innerHTML=tiles.map(t=>t[0]==='Pressure'?`<button class="tile" id="pTile" aria-label="Open pressure history"><div class="k">Pressure <span class="more">· history ›</span></div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></button>`:t[0]==='Wind'?`<button class="tile" id="wTile" aria-label="Open 7-day wind forecast"><div class="k">Wind <span class="more">· 7 days ›</span></div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></button>`:`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="n">${t[2]}</div></div>`).join('');
 }
 function renderDays(){
  const d=S.d.daily,st=d.time.indexOf(S.d.current.time.slice(0,10)),ix=d.time.map((_,i)=>i).slice(st,st+10);
@@ -672,7 +749,7 @@ $('play').onclick=()=>{if(frames.length)play()};
 $('rSlide').oninput=e=>show(+e.target.value);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.t||0)>9e5){S.t=Date.now();refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},15*60e3);
-const APP_V='2026-12-14.2';
+const APP_V='2026-12-18.1';
 async function checkUpdate(){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V)location.replace(location.pathname+'?v='+encodeURIComponent(j.v))}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 S.t=Date.now();
